@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#08080D"/>
+  <circle cx="180" cy="120" r="240" fill="#8B5CF6" fill-opacity="0.28"/>
+  <circle cx="1040" cy="520" r="280" fill="#FF408C" fill-opacity="0.24"/>
+  <circle cx="620" cy="320" r="190" fill="#D4FF3F" fill-opacity="0.12"/>
+  <text x="90" y="135" fill="#D4FF3F" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="8">DEEP BREATHE CINEMA PRESENTS</text>
+  <text x="90" y="295" fill="#F8F7F2" font-family="Arial Black, sans-serif" font-size="112" font-weight="900">CINEMA WRAPPED '26</text>
+  <text x="90" y="390" fill="#FFC857" font-family="Arial, sans-serif" font-size="40" font-weight="700">YOUR YEAR. YOUR MOVIES. YOUR STORY.</text>
+  <rect x="90" y="455" width="380" height="68" rx="34" fill="#D4FF3F"/>
+  <text x="280" y="499" text-anchor="middle" fill="#08080D" font-family="Arial, sans-serif" font-size="26" font-weight="800">DISCOVER YOUR 2026</text>
+</svg>

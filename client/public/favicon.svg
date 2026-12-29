@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#9FD757"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" fill="#080A0F" d="M10 14 H54 V50 H10 V14 Z M12.5 16.2 V20.2 H16.8 V16.2 H12.5 Z M19.4 16.2 V20.2 H23.7 V16.2 H19.4 Z M26.4 16.2 V20.2 H30.7 V16.2 H26.4 Z M33.3 16.2 V20.2 H37.6 V16.2 H33.3 Z M40.3 16.2 V20.2 H44.6 V16.2 H40.3 Z M47.2 16.2 V20.2 H51.5 V16.2 H47.2 Z M12.5 43.8 V47.8 H16.8 V43.8 H12.5 Z M19.4 43.8 V47.8 H23.7 V43.8 H19.4 Z M26.4 43.8 V47.8 H30.7 V43.8 H26.4 Z M33.3 43.8 V47.8 H37.6 V43.8 H33.3 Z M40.3 43.8 V47.8 H44.6 V43.8 H40.3 Z M47.2 43.8 V47.8 H51.5 V43.8 H47.2 Z M32 23.2 C29.2 31.8 22.8 36.8 14.5 38.2 C16.8 39.2 17.6 40.5 17.5 42 H46.5 C46.4 40.5 47.2 39.2 49.5 38.2 C41.2 36.8 34.8 31.8 32 23.2 Z"/>
+  <path d="M16.5 22 C16.2 26.8 14.6 29.8 11.8 31.2" stroke="#9FD757" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M21.2 22 C20.2 28.4 17.2 32.4 12.2 34.2" stroke="#9FD757" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M26.2 22 C24.4 30.2 19.8 35.2 12.8 37" stroke="#9FD757" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M47.5 22 C47.8 26.8 49.4 29.8 52.2 31.2" stroke="#9FD757" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M42.8 22 C43.8 28.4 46.8 32.4 51.8 34.2" stroke="#9FD757" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M37.8 22 C39.6 30.2 44.2 35.2 51.2 37" stroke="#9FD757" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
