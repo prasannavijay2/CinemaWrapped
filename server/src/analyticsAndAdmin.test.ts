@@ -90,6 +90,7 @@ describe('Analytics & Admin Module', () => {
       visitorId,
       sessionId,
       journeyId,
+      userName: 'Karthik',
       totalUniqueMovies: 5,
       theatreUniqueMovies: 3,
       ottUniqueMovies: 2,
@@ -151,10 +152,17 @@ describe('Analytics & Admin Module', () => {
     expect(trafficRes.status).toBe(200);
     expect(trafficRes.body.channels.find((c: { channel: string }) => c.channel === 'Instagram')?.sessions).toBe(1);
 
+    const reportsRes = await request(app)
+      .get('/api/admin/analytics/reports?preset=all')
+      .set('Cookie', cookieHeader);
+    expect(reportsRes.status).toBe(200);
+    expect(reportsRes.body.records[0].userName).toBe('Karthik');
+
     const csvRes = await request(app)
       .get('/api/admin/export?preset=all')
       .set('Cookie', cookieHeader);
     expect(csvRes.status).toBe(200);
+    expect(csvRes.text).toContain('Karthik');
     expect(csvRes.text).toContain('The First-Day FDFS Fan');
 
     // Mutating request without CSRF header must fail with 403

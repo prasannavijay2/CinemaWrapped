@@ -763,6 +763,7 @@ export function createAdminAnalyticsService(db: DatabaseAdapter) {
 
       const headers = [
         'Report ID',
+        'User Name',
         'Created At (UTC)',
         'Total Unique Movies',
         'Theatre Viewings',
@@ -778,6 +779,7 @@ export function createAdminAnalyticsService(db: DatabaseAdapter) {
         ...rows.map((r) =>
           [
             r.id,
+            r.user_name ?? 'Anonymous',
             toIso(r.created_at),
             r.total_unique_movies,
             r.theatre_viewings,

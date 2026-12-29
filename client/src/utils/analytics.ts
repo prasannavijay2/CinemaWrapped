@@ -335,7 +335,15 @@ export function submitWrappedReportAnalytics(params: {
         catalogueVersion: '2026.1',
       }),
       keepalive: true,
-    }).catch(() => {});
+    })
+      .then((res) => {
+        if (!res.ok) {
+          console.warn('Analytics report submission failed:', res.status);
+        }
+      })
+      .catch((err) => {
+        console.warn('Analytics report submission error:', err);
+      });
   } catch {
     // ignore
   }

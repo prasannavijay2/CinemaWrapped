@@ -190,6 +190,7 @@ export function AdminReportsPage() {
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
+      (r.userName ?? 'Anonymous').toLowerCase().includes(q) ||
       r.cinemaPersonality.toLowerCase().includes(q) ||
       (r.mostWatchedLanguage ?? '').toLowerCase().includes(q)
     );
@@ -258,7 +259,7 @@ export function AdminReportsPage() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter by personality or language..."
+                  placeholder="Filter by name, personality or language..."
                   className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#0A0D14] border border-white/15 text-xs text-white outline-none"
                 />
               </div>
