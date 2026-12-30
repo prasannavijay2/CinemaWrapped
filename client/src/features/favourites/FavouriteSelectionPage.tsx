@@ -8,6 +8,7 @@ import { trackEventOncePerJourney, updateJourneyStage } from '../../utils/analyt
 import type { Movie } from '../../types/movie';
 import { getLanguageDisplay } from '../../utils/genres';
 import { MovieSearchModal } from '../movie-selection/MovieSearchModal';
+import { SeriesSearchModal } from '../movie-selection/SeriesSearchModal';
 
 type FavTab = 'top5' | 'theatre' | 'ott';
 
@@ -30,6 +31,7 @@ export function FavouriteSelectionPage() {
   const [filterQuery, setFilterQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FavTab>('top5');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [seriesSearchOpen, setSeriesSearchOpen] = useState(false);
 
   const watchedMovies = useMemo(() => {
     const list: Movie[] = [];
@@ -98,6 +100,13 @@ export function FavouriteSelectionPage() {
             </button>
             <button
               type="button"
+              onClick={() => setSeriesSearchOpen(true)}
+              className="flex-1 py-3.5 px-5 rounded-full bg-[#7C5CFF]/85 hover:bg-[#7C5CFF] text-white font-heading font-bold text-sm cursor-pointer"
+            >
+              Add Missing Series of 2026
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/wrapped')}
               className="flex-1 py-3.5 px-5 rounded-full bg-[#D4FF3F] text-[#08080D] font-heading font-extrabold text-sm cursor-pointer"
             >
@@ -105,6 +114,7 @@ export function FavouriteSelectionPage() {
             </button>
           </div>
         </div>
+        <SeriesSearchModal open={seriesSearchOpen} onClose={() => setSeriesSearchOpen(false)} />
       </main>
     );
   }
@@ -116,7 +126,7 @@ export function FavouriteSelectionPage() {
         <div className="absolute bottom-12 -left-24 w-96 h-96 rounded-full bg-[#7C5CFF]/16 blur-[120px]" />
       </div>
 
-      <header className="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-8 pt-6 flex items-center justify-between gap-2">
+      <header className="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-8 pt-6 flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={() => navigate('/select')}
@@ -126,14 +136,23 @@ export function FavouriteSelectionPage() {
           <span>Back to Movies</span>
         </button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full ios-glass-btn text-xs font-heading font-bold text-[#F8F7F4] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full ios-glass-btn text-xs font-heading font-bold text-[#F8F7F4] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[#B9F36A]" />
             <span>Add Missing 2026 Movie</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSeriesSearchOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full ios-glass-btn text-xs font-heading font-bold text-[#DDD6FE] cursor-pointer"
+          >
+            <Tv className="w-3.5 h-3.5 text-[#C4B5FD]" />
+            <span>Add Missing Series of 2026</span>
           </button>
 
           <button
@@ -319,6 +338,7 @@ export function FavouriteSelectionPage() {
       </div>
 
       <MovieSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <SeriesSearchModal open={seriesSearchOpen} onClose={() => setSeriesSearchOpen(false)} />
     </main>
   );
 }
