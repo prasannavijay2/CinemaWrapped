@@ -8,6 +8,7 @@ import {
   Layers,
   RotateCcw,
   Share2,
+  Ticket,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmResetModal } from '../../components/ConfirmResetModal';
@@ -30,6 +31,12 @@ import {
 } from './StoryTemplateCard';
 
 const VALID_CARD_IDS = new Set<StoryCardVariant>(STORY_CARD_LIST.map((c) => c.id));
+
+const VOUCHER_TAG_PAGES = [
+  { handle: '@deep_breathe_cinema', url: 'https://www.instagram.com/deep_breathe_cinema/' },
+  { handle: '@filmdeluxe.in', url: 'https://www.instagram.com/filmdeluxe.in/' },
+  { handle: '@bts.filmmaking', url: 'https://www.instagram.com/bts.filmmaking/' },
+];
 
 export function ShareStudioPage() {
   const navigate = useNavigate();
@@ -61,6 +68,7 @@ export function ShareStudioPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tagsCopied, setTagsCopied] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<{ dataUrl: string; filename: string } | null>(
     null
@@ -251,6 +259,18 @@ export function ShareStudioPage() {
     }
   };
 
+  const handleCopyTags = async () => {
+    const tags = VOUCHER_TAG_PAGES.map((p) => p.handle).join(' ');
+    try {
+      await navigator.clipboard.writeText(tags);
+      setTagsCopied(true);
+      setFeedback('Instagram tags copied! Paste them onto your Story.');
+      window.setTimeout(() => setTagsCopied(false), 2500);
+    } catch {
+      setFeedback(tags);
+    }
+  };
+
   const activeCardMeta = STORY_CARD_LIST.find((c) => c.id === variant) ?? STORY_CARD_LIST[0];
 
   return (
@@ -273,6 +293,50 @@ export function ShareStudioPage() {
           17 Party Cards • 1080×1920
         </span>
       </header>
+
+      <section className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 pt-5">
+        <div className="rounded-[26px] border border-[#B9F36A]/45 bg-gradient-to-r from-[#7C5CFF]/25 via-[#FF5E8E]/18 to-[#B9F36A]/20 backdrop-blur-xl px-5 py-4 sm:px-6 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#B9F36A]/20 border border-[#B9F36A]/50 flex items-center justify-center shrink-0 mt-0.5">
+              <Ticket className="w-5 h-5 text-[#B9F36A]" />
+            </div>
+            <div className="space-y-2 min-w-0">
+              <p className="font-heading font-extrabold text-sm sm:text-base text-[#F8F7F4] leading-snug">
+                TAG{' '}
+                <span className="text-[#B9F36A]">@deep_breathe_cinema</span>{' '}
+                <span className="text-[#B9F36A]">@filmdeluxe.in</span> and{' '}
+                <span className="text-[#B9F36A]">@bts.filmmaking</span> pages in Instagram
+                Story with your report to get{' '}
+                <span className="text-[#F5C451] underline decoration-[#F5C451]/60 underline-offset-4">
+                  Free Movie Ticket Voucher
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {VOUCHER_TAG_PAGES.map((page) => (
+                  <a
+                    key={page.handle}
+                    href={page.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] sm:text-xs font-heading font-bold text-[#F8F7F4] transition-colors"
+                  >
+                    {page.handle}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyTags}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full ios-glass-btn-accent text-xs font-heading font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {tagsCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{tagsCopied ? 'Tags Copied!' : 'Copy Tags'}</span>
+          </button>
+        </div>
+      </section>
 
       <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Live Scaled 9:16 Preview */}
