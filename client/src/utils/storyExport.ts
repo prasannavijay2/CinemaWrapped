@@ -120,9 +120,11 @@ export function renderStoryToCanvasFallback(
   ctx.fillText(`${report.knownRuntimeMinutes.toLocaleString()}m`, 132, 725);
 
   ctx.fillStyle = theme.fg;
-  ctx.font = 'bold 36px sans-serif';
+  ctx.font = 'bold 34px sans-serif';
+  const seriesSuffix =
+    report.seriesEpisodeCount > 0 ? ` • incl. ${report.seriesEpisodeCount} series eps` : '';
   ctx.fillText(
-    `${report.totalWatched} movies • ${report.theatreCount} Theatre (~₹${report.estimatedTheatreSpend.toLocaleString('en-IN')}) • ${report.ottCount} OTT`,
+    `${report.totalWatched} movies • ${report.theatreCount} Theatre (~₹${report.estimatedTheatreSpend.toLocaleString('en-IN')}) • ${report.ottCount} OTT${seriesSuffix}`,
     132,
     820
   );

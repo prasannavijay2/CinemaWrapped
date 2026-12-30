@@ -8,6 +8,52 @@ export interface MovieWatchCounts {
   ott: number;
 }
 
+export interface SeriesSearchResult {
+  id: number;
+  name: string;
+  originalName: string;
+  originalLanguage: string;
+  firstAirDate: string;
+  posterPath: string | null;
+  voteAverage: number;
+  overview: string;
+}
+
+export interface SeriesSeasonSummary {
+  seasonNumber: number;
+  name: string;
+  episodeCount: number;
+  airDate: string | null;
+  posterPath: string | null;
+  totalRuntimeMinutes: number;
+  episodesWithKnownRuntime: number;
+  isRuntimeEstimated: boolean;
+}
+
+export interface SeriesRecord {
+  id: number;
+  name: string;
+  originalLanguage: string;
+  firstAirDate: string;
+  posterPath: string | null;
+  defaultEpisodeRuntime: number | null;
+  seasons: SeriesSeasonSummary[];
+}
+
+export interface SelectedSeriesEntry {
+  series: SeriesRecord;
+  completedSeasonNumbers: number[];
+}
+
+export interface CompletedSeriesSummary {
+  series: SeriesRecord;
+  completedSeasons: SeriesSeasonSummary[];
+  seasonCount: number;
+  episodeCount: number;
+  runtimeMinutes: number;
+  runtimeHours: number;
+}
+
 export interface RewatchedMovieSummary {
   movie: Movie;
   theatreCount: number;
@@ -127,6 +173,14 @@ export interface WrappedReportData {
   isTheatreRuntimeEstimated: boolean;
   ottKnownRuntimeMinutes: number;
   ottKnownRuntimeHours: number;
+  movieOttCount: number;
+  movieOttKnownRuntimeHours: number;
+  seriesCount: number;
+  seriesSeasonCount: number;
+  seriesEpisodeCount: number;
+  seriesRuntimeMinutes: number;
+  seriesRuntimeHours: number;
+  completedSeries: CompletedSeriesSummary[];
   ticketPrice: number;
   estimatedTheatreSpend: number;
   platformPreference: string;

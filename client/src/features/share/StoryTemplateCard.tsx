@@ -509,7 +509,11 @@ export function StoryTemplateCard({
             eyebrow="04 // YOUR OTT JOURNEY"
             bigValue={String(report.ottCount)}
             headline={report.ottCount === 1 ? 'OTT VIEWING' : 'TOTAL OTT VIEWINGS'}
-            subtext={`Across ${report.ottUniqueMovies} ${report.ottUniqueMovies === 1 ? 'movie' : 'distinct movies'} streamed at home.`}
+            subtext={
+              report.seriesSeasonCount > 0
+                ? `Across ${report.ottUniqueMovies} ${report.ottUniqueMovies === 1 ? 'movie' : 'movies'} + ${report.seriesSeasonCount} series ${report.seriesSeasonCount === 1 ? 'season' : 'seasons'} (${report.seriesEpisodeCount} episodes).`
+                : `Across ${report.ottUniqueMovies} ${report.ottUniqueMovies === 1 ? 'movie' : 'distinct movies'} streamed at home.`
+            }
             accent={theme.accent}
             fg={theme.fg}
           />
@@ -548,7 +552,11 @@ export function StoryTemplateCard({
             eyebrow="06 // TIME YOU GAVE TO CINEMA"
             bigValue={`${report.knownRuntimeHours}H`}
             headline={`${report.knownRuntimeMinutes.toLocaleString()} MINUTES`}
-            subtext={`~${report.knownRuntimeDays} ${report.knownRuntimeDays === 1 ? 'day' : 'days'} combined (${report.theatreKnownRuntimeHours}h Theatre + ${report.ottKnownRuntimeHours}h OTT).`}
+            subtext={
+              report.seriesEpisodeCount > 0
+                ? `~${report.knownRuntimeDays} ${report.knownRuntimeDays === 1 ? 'day' : 'days'} (${report.theatreKnownRuntimeHours}h Theatre + ${report.ottKnownRuntimeHours}h OTT). Includes ${report.seriesEpisodeCount} series episodes (${report.seriesRuntimeHours}h).`
+                : `~${report.knownRuntimeDays} ${report.knownRuntimeDays === 1 ? 'day' : 'days'} combined (${report.theatreKnownRuntimeHours}h Theatre + ${report.ottKnownRuntimeHours}h OTT).`
+            }
             accent={theme.accent}
             fg={theme.fg}
           />
@@ -858,6 +866,14 @@ export function StoryTemplateCard({
                   <div style={{ fontSize: 28, fontWeight: 700, color: theme.fg }}>
                     {report.ottCount} OTT ({report.ottKnownRuntimeHours}h)
                   </div>
+                  {report.seriesEpisodeCount > 0 && (
+                    <div style={{ fontSize: 21, fontWeight: 700, color: theme.accent, opacity: 0.92 }}>
+                      Includes series: {report.seriesEpisodeCount}{' '}
+                      {report.seriesEpisodeCount === 1 ? 'episode' : 'episodes'} (
+                      {report.seriesSeasonCount}{' '}
+                      {report.seriesSeasonCount === 1 ? 'season' : 'seasons'})
+                    </div>
+                  )}
                   <div style={{ fontSize: 27, fontWeight: 800, color: theme.accent }}>
                     Est. ~₹{report.estimatedTheatreSpend.toLocaleString('en-IN')} spent
                   </div>
@@ -874,6 +890,11 @@ export function StoryTemplateCard({
                 <div style={{ fontSize: 50, fontWeight: 900, color: theme.accent, lineHeight: 1.12 }}>
                   {report.totalWatched} ({report.knownRuntimeHours}h)
                 </div>
+                {report.seriesEpisodeCount > 0 && (
+                  <p style={{ margin: '6px 0 0 0', fontSize: 21, lineHeight: 1.3, color: theme.accent, fontWeight: 700 }}>
+                    Includes series ({report.seriesEpisodeCount} eps)
+                  </p>
+                )}
                 <p style={{ margin: '8px 0 0 0', fontSize: 23, lineHeight: 1.3, color: theme.fg, fontWeight: 600 }}>
                   {report.topLanguage?.englishName ?? 'All'} • {report.totalRewatches} rewatches
                 </p>

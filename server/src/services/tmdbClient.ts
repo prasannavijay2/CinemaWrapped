@@ -47,6 +47,68 @@ export interface TmdbMovieDetails {
   };
 }
 
+export interface TmdbSearchTvItem {
+  id: number;
+  name: string;
+  original_name: string;
+  original_language: string;
+  first_air_date: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  overview: string;
+  popularity: number;
+  vote_average: number;
+  vote_count: number;
+  genre_ids: number[];
+  adult?: boolean;
+}
+
+export interface TmdbSearchTvResponse {
+  page: number;
+  total_pages: number;
+  total_results: number;
+  results: TmdbSearchTvItem[];
+}
+
+export interface TmdbTvSeasonBasic {
+  id: number;
+  season_number: number;
+  name: string;
+  episode_count: number;
+  air_date: string | null;
+  poster_path: string | null;
+}
+
+export interface TmdbTvDetails {
+  id: number;
+  name: string;
+  original_name: string;
+  original_language: string;
+  first_air_date: string;
+  poster_path: string | null;
+  overview: string;
+  episode_run_time: number[];
+  last_episode_to_air?: { runtime?: number | null } | null;
+  number_of_seasons: number;
+  number_of_episodes: number;
+  seasons: TmdbTvSeasonBasic[];
+}
+
+export interface TmdbTvSeasonDetails {
+  id: number;
+  season_number: number;
+  name: string;
+  air_date: string | null;
+  poster_path: string | null;
+  episodes: Array<{
+    id: number;
+    episode_number: number;
+    name: string;
+    runtime: number | null;
+    air_date: string | null;
+  }>;
+}
+
 export class TmdbApiError extends Error {
   constructor(
     message: string,
@@ -188,5 +250,24 @@ export class TmdbClient {
       queryParams.primary_release_year = params.year;
     }
     return this.request<TmdbDiscoverResponse>('/search/movie', queryParams);
+  }
+
+  async searchTv(params: {
+    query: string;
+    page?: number;
+  }): Promise<TmdbSearchTvResponse> {
+    return this.request<TmdbSearchTvResponse>('/search/tv', {
+      query: params.query,
+      include_adult: false,
+      page: params.page ?? 1,
+    });
+  }
+
+  async getTvDetails(tvId: number): Promise<TmdbTvDetails> {
+    return this.request<TmdbTvDetails>(`/tv/${tvId}`);
+  }
+
+  async getTvSeasonDetails(tvId: number, seasonNumber: number): Promise<TmdbTvSeasonDetails> {
+    return this.request<TmdbTvSeasonDetails>(`/tv/${tvId}/season/${seasonNumber}`);
   }
 }

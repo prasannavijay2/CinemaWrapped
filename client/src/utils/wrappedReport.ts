@@ -1,11 +1,13 @@
 import { resolveMovieWatchCounts } from '../store/useWrappedStore';
 import type {
   CinemaPersonality,
+  CompletedSeriesSummary,
   ExperienceMode,
   Movie,
   MovieSelectionState,
   MovieWatchCounts,
   RewatchedMovieSummary,
+  SelectedSeriesEntry,
   WatchMedium,
   WrappedReportData,
 } from '../types/movie';
@@ -185,6 +187,7 @@ export function buildWrappedReport(params: {
   movieStates: Record<number, Exclude<MovieSelectionState, 'unreviewed'>>;
   movieWatchCounts?: Record<number, MovieWatchCounts>;
   movieWatchTypes?: Record<number, WatchMedium>;
+  selectedSeries?: Record<number, SelectedSeriesEntry>;
   ticketPrice?: number;
   movieMap: Map<number, Movie>;
   eligibleCatalogueCount: number;
@@ -202,6 +205,7 @@ export function buildWrappedReport(params: {
     movieStates,
     movieWatchCounts = {},
     movieWatchTypes = {},
+    selectedSeries = {},
     ticketPrice = 200,
     movieMap,
     eligibleCatalogueCount,
@@ -338,7 +342,55 @@ export function buildWrappedReport(params: {
     })
     .slice(0, 5);
 
-  const knownRuntimeHours = Math.round(knownRuntimeMinutes / 60);
+  // Aggregate completed TV / web series seasons & episodes
+  // Each completed season adds +1 to OTT count, and its episodes' runtime minutes add to OTT & total hours.
+  const completedSeries: CompletedSeriesSummary[] = [];
+  let seriesSeasonCount = 0;
+  let seriesEpisodeCount = 0;
+  let seriesRuntimeMinutes = 0;
+
+  for (const entry of Object.values(selectedSeries ?? {})) {
+    if (!entry?.series || !Array.isArray(entry.completedSeasonNumbers)) continue;
+    const pickedSet = new Set(entry.completedSeasonNumbers);
+    const seasons = (entry.series.seasons ?? [])
+      .filter((s) => pickedSet.has(s.seasonNumber))
+      .sort((a, b) => a.seasonNumber - b.seasonNumber);
+    if (seasons.length === 0) continue;
+
+    let epSum = 0;
+    let minSum = 0;
+    for (const s of seasons) {
+      epSum += Math.max(0, s.episodeCount || 0);
+      minSum += Math.max(0, s.totalRuntimeMinutes || 0);
+    }
+
+    seriesSeasonCount += seasons.length;
+    seriesEpisodeCount += epSum;
+    seriesRuntimeMinutes += minSum;
+
+    completedSeries.push({
+      series: entry.series,
+      completedSeasons: seasons,
+      seasonCount: seasons.length,
+      episodeCount: epSum,
+      runtimeMinutes: minSum,
+      runtimeHours: Number((minSum / 60).toFixed(1)),
+    });
+  }
+  completedSeries.sort((a, b) => b.runtimeMinutes - a.runtimeMinutes || b.episodeCount - a.episodeCount);
+  const seriesCount = completedSeries.length;
+  const seriesRuntimeHours = Number((seriesRuntimeMinutes / 60).toFixed(1));
+
+  const movieOttCount = ottCount;
+  const movieOttKnownRuntimeMinutes = ottKnownRuntimeMinutes;
+  const movieOttKnownRuntimeHours = Number((movieOttKnownRuntimeMinutes / 60).toFixed(1));
+
+  const combinedOttCount = movieOttCount + seriesSeasonCount;
+  const combinedOttKnownRuntimeMinutes = movieOttKnownRuntimeMinutes + seriesRuntimeMinutes;
+  const combinedTotalWatchSessions = totalWatchSessions + seriesSeasonCount;
+  const combinedKnownRuntimeMinutes = knownRuntimeMinutes + seriesRuntimeMinutes;
+
+  const knownRuntimeHours = Math.round(combinedKnownRuntimeMinutes / 60);
   const knownRuntimeDays = Number((knownRuntimeHours / 24).toFixed(1));
   const isRuntimeEstimated = moviesWithoutKnownRuntime > 0 && moviesWithKnownRuntime > 0;
 
@@ -346,11 +398,13 @@ export function buildWrappedReport(params: {
   const theatreKnownRuntimeDays = Number((theatreKnownRuntimeHours / 24).toFixed(1));
   const isTheatreRuntimeEstimated =
     theatreMoviesWithoutRuntime > 0 && theatreMoviesWithRuntime > 0;
-  const ottKnownRuntimeHours = Number((ottKnownRuntimeMinutes / 60).toFixed(1));
+  const ottKnownRuntimeHours = Number((combinedOttKnownRuntimeMinutes / 60).toFixed(1));
 
   const theatrePercentage =
-    totalWatchSessions > 0 ? Math.round((theatreCount / totalWatchSessions) * 100) : 0;
-  const ottPercentage = totalWatchSessions > 0 ? 100 - theatrePercentage : 0;
+    combinedTotalWatchSessions > 0
+      ? Math.round((theatreCount / combinedTotalWatchSessions) * 100)
+      : 0;
+  const ottPercentage = combinedTotalWatchSessions > 0 ? 100 - theatrePercentage : 0;
 
   const normalizedTicketPrice = Math.max(0, Math.round(ticketPrice));
   const estimatedTheatreSpend = theatreCount * normalizedTicketPrice;
@@ -362,11 +416,11 @@ export function buildWrappedReport(params: {
   const rewatchedMovieCount = rewatchedList.length;
 
   let platformPreference = 'Balanced Hybrid Viewer';
-  if (totalWatchSessions === 0) {
+  if (combinedTotalWatchSessions === 0) {
     platformPreference = 'Uncharted Screen';
-  } else if (theatreCount > 0 && ottCount === 0) {
+  } else if (theatreCount > 0 && combinedOttCount === 0) {
     platformPreference = 'Pure Big-Screen Purist';
-  } else if (ottCount > 0 && theatreCount === 0) {
+  } else if (combinedOttCount > 0 && theatreCount === 0) {
     platformPreference = '100% Home Streamer';
   } else if (theatrePercentage >= 65) {
     platformPreference = 'Theatre-First Cinephile';
@@ -470,8 +524,8 @@ export function buildWrappedReport(params: {
   const personality = classifyCinemaPersonality({
     totalWatched,
     theatreCount,
-    ottCount,
-    totalWatchSessions,
+    ottCount: combinedOttCount,
+    totalWatchSessions: combinedTotalWatchSessions,
     topLanguageCode: topLanguage?.code ?? null,
     topLanguageShare: topLanguage && totalWatched > 0 ? topLanguage.count / totalWatched : 0,
     distinctLanguageCount: languageBreakdown.length,
@@ -483,7 +537,7 @@ export function buildWrappedReport(params: {
   // Playful deterministic Cinema Status & Screening Vibe (inspired by Wrapped identity cards)
   let cinemaStatus = 'Opening Night Regular';
   let cinemaStatusSubtitle = `You caught ${totalWatched} 2026 releases across ${languageBreakdown.length || 1} language${languageBreakdown.length === 1 ? '' : 's'}.`;
-  if (totalWatched === 0) {
+  if (totalWatched === 0 && seriesSeasonCount === 0) {
     cinemaStatus = 'Fresh Ticket';
     cinemaStatusSubtitle = 'No 2026 films logged yet — the projector is warming up.';
   } else if (languageBreakdown.length >= 3) {
@@ -492,22 +546,22 @@ export function buildWrappedReport(params: {
   } else if (bothTheatreAndOttCount >= 2) {
     cinemaStatus = 'Double Feature Mode';
     cinemaStatusSubtitle = `You revisited ${bothTheatreAndOttCount} films across both big screens and OTT.`;
-  } else if (theatreCount > ottCount * 2 && theatreCount >= 3) {
+  } else if (theatreCount > combinedOttCount * 2 && theatreCount >= 3) {
     cinemaStatus = 'Popcorn & Dolby Loyalist';
     cinemaStatusSubtitle = `${theatreCount} big-screen visits with an estimated ~₹${estimatedTheatreSpend.toLocaleString('en-IN')} at the box office.`;
-  } else if (ottCount > theatreCount * 2 && ottCount >= 3) {
+  } else if (combinedOttCount > theatreCount * 2 && combinedOttCount >= 3) {
     cinemaStatus = 'After-Hours Streamer';
-    cinemaStatusSubtitle = `${ottCount} late-night OTT streams right from your personal screen.`;
+    cinemaStatusSubtitle = `${combinedOttCount} late-night OTT streams right from your personal screen.`;
   }
 
   let cinemaVibePlace = 'A packed Friday night FDFS screening with roaring applause';
   let cinemaVibeReason = 'Because you chased high-energy theatrical moments in 2026.';
-  if (totalWatched === 0) {
+  if (totalWatched === 0 && seriesSeasonCount === 0) {
     cinemaVibePlace = 'An empty front-row seat waiting for the lights to dim';
     cinemaVibeReason = 'Pick any 2026 movie to unlock your screening vibe.';
-  } else if (ottCount > theatreCount) {
+  } else if (combinedOttCount > theatreCount) {
     cinemaVibePlace = 'A cozy midnight living-room marathon with zero pause regrets';
-    cinemaVibeReason = `Because ${ottCount} of your ${totalWatchSessions} watches happened on OTT.`;
+    cinemaVibeReason = `Because ${combinedOttCount} of your ${combinedTotalWatchSessions} watches happened on OTT.`;
   } else if (topGenres[0]?.name === 'Thriller' || topGenres[0]?.name === 'Mystery') {
     cinemaVibePlace = 'A late-night thriller show where nobody checked their phone';
     cinemaVibeReason = `Because ${topGenres[0].name} led your 2026 watchlist.`;
@@ -519,13 +573,13 @@ export function buildWrappedReport(params: {
   return {
     userName: userName.trim(),
     totalWatched,
-    totalWatchSessions,
+    totalWatchSessions: combinedTotalWatchSessions,
     totalUnwatched,
     totalUnreviewed,
     eligibleCatalogueCount,
     coveragePercentage,
     experienceMode,
-    knownRuntimeMinutes,
+    knownRuntimeMinutes: combinedKnownRuntimeMinutes,
     knownRuntimeHours,
     knownRuntimeDays,
     moviesWithKnownRuntime,
@@ -533,7 +587,7 @@ export function buildWrappedReport(params: {
     isRuntimeEstimated,
     theatreCount,
     theatreUniqueMovies,
-    ottCount,
+    ottCount: combinedOttCount,
     ottUniqueMovies,
     bothTheatreAndOttCount,
     theatrePercentage,
@@ -544,8 +598,16 @@ export function buildWrappedReport(params: {
     theatreMoviesWithRuntime,
     theatreMoviesWithoutRuntime,
     isTheatreRuntimeEstimated,
-    ottKnownRuntimeMinutes,
+    ottKnownRuntimeMinutes: combinedOttKnownRuntimeMinutes,
     ottKnownRuntimeHours,
+    movieOttCount,
+    movieOttKnownRuntimeHours,
+    seriesCount,
+    seriesSeasonCount,
+    seriesEpisodeCount,
+    seriesRuntimeMinutes,
+    seriesRuntimeHours,
+    completedSeries,
     ticketPrice: normalizedTicketPrice,
     estimatedTheatreSpend,
     platformPreference,

@@ -4,6 +4,8 @@ import type {
   ExperienceMode,
   Movie,
   MovieWatchCounts,
+  SelectedSeriesEntry,
+  SeriesRecord,
   SortOption,
   StoryTemplateId,
   WatchMedium,
@@ -55,6 +57,7 @@ interface WrappedState {
   movieWatchCounts: Record<number, MovieWatchCounts>;
   movieWatchTypes?: Record<number, WatchMedium>; // legacy migration support
   movieSnapshots: Record<number, Movie>;
+  selectedSeries: Record<number, SelectedSeriesEntry>;
   historyStack: HistoryAction[];
   favouriteMovieId: number | null;
   favouriteTheatreMovieId: number | null;
@@ -94,6 +97,9 @@ interface WrappedState {
   toggleTopFiveId: (id: number) => void;
   toggleTopThreeId: (id: number) => void;
   setFavouriteTamilMovieId: (id: number | null) => void;
+  toggleSeriesSeason: (series: SeriesRecord, seasonNumber: number) => void;
+  selectAllSeriesSeasons: (series: SeriesRecord) => void;
+  removeSeries: (seriesId: number) => void;
   setSelectedStoryTemplate: (tpl: StoryTemplateId) => void;
   setSoundEnabled: (enabled: boolean) => void;
   syncCatalogueVersion: (version: string) => void;
@@ -138,6 +144,7 @@ const INITIAL_DATA = {
   movieStates: {} as Record<number, StoredMovieDecision>,
   movieWatchCounts: {} as Record<number, MovieWatchCounts>,
   movieSnapshots: {} as Record<number, Movie>,
+  selectedSeries: {} as Record<number, SelectedSeriesEntry>,
   historyStack: [] as HistoryAction[],
   favouriteMovieId: null as number | null,
   favouriteTheatreMovieId: null as number | null,
@@ -635,6 +642,62 @@ export const useWrappedStore = create<WrappedState>()(
       setFavouriteTamilMovieId: (favouriteTamilMovieId) =>
         set({ favouriteTamilMovieId, lastUpdatedAt: new Date().toISOString() }),
 
+      toggleSeriesSeason: (series, seasonNumber) =>
+        set((state) => {
+          const currentMap = state.selectedSeries ?? {};
+          const existing = currentMap[series.id];
+          const prevSeasons = existing ? existing.completedSeasonNumbers : [];
+          const hasSeason = prevSeasons.includes(seasonNumber);
+          const nextSeasons = hasSeason
+            ? prevSeasons.filter((n) => n !== seasonNumber)
+            : [...prevSeasons, seasonNumber].sort((a, b) => a - b);
+
+          const nextMap = { ...currentMap };
+          if (nextSeasons.length === 0) {
+            delete nextMap[series.id];
+          } else {
+            nextMap[series.id] = {
+              series,
+              completedSeasonNumbers: nextSeasons,
+            };
+          }
+          return {
+            selectedSeries: nextMap,
+            hasStartedJourney: true,
+            lastUpdatedAt: new Date().toISOString(),
+          };
+        }),
+
+      selectAllSeriesSeasons: (series) =>
+        set((state) => {
+          const allNumbers = series.seasons.map((s) => s.seasonNumber).sort((a, b) => a - b);
+          if (allNumbers.length === 0) return state;
+          const currentMap = state.selectedSeries ?? {};
+          return {
+            selectedSeries: {
+              ...currentMap,
+              [series.id]: {
+                series,
+                completedSeasonNumbers: allNumbers,
+              },
+            },
+            hasStartedJourney: true,
+            lastUpdatedAt: new Date().toISOString(),
+          };
+        }),
+
+      removeSeries: (seriesId) =>
+        set((state) => {
+          const currentMap = state.selectedSeries ?? {};
+          if (!(seriesId in currentMap)) return state;
+          const nextMap = { ...currentMap };
+          delete nextMap[seriesId];
+          return {
+            selectedSeries: nextMap,
+            lastUpdatedAt: new Date().toISOString(),
+          };
+        }),
+
       setSelectedStoryTemplate: (selectedStoryTemplate) =>
         set({ selectedStoryTemplate, lastUpdatedAt: new Date().toISOString() }),
 
@@ -672,6 +735,7 @@ export const useWrappedStore = create<WrappedState>()(
         movieStates: state.movieStates,
         movieWatchCounts: state.movieWatchCounts,
         movieSnapshots: state.movieSnapshots,
+        selectedSeries: state.selectedSeries,
         favouriteMovieId: state.favouriteMovieId,
         favouriteTheatreMovieId: state.favouriteTheatreMovieId,
         favouriteOttMovieId: state.favouriteOttMovieId,

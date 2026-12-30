@@ -40,6 +40,10 @@ export function createApiRouter(db: DatabaseAdapter): Router {
   router.get('/catalogue/version', catalogueController.getVersion);
   router.post('/admin/sync', requireAdminSecret, catalogueController.adminSync);
 
+  // Public TV / Web Series Lookup (additive, read-only)
+  router.get('/series/search-tmdb', tmdbLookupRateLimiter, catalogueController.searchSeriesTmdb);
+  router.get('/series/tmdb/:id', tmdbLookupRateLimiter, catalogueController.getSeriesTmdbDetails);
+
   // Public First-Party Anonymous Analytics
   router.post('/analytics/session', analyticsRateLimiter, analyticsController.recordSession);
   router.post('/analytics/journey', analyticsRateLimiter, analyticsController.recordJourney);

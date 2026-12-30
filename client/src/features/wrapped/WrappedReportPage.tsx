@@ -72,6 +72,7 @@ export function WrappedReportPage() {
   const movieWatchCounts = useWrappedStore((s) => s.movieWatchCounts);
   const movieWatchTypes = useWrappedStore((s) => s.movieWatchTypes);
   const movieSnapshots = useWrappedStore((s) => s.movieSnapshots);
+  const selectedSeries = useWrappedStore((s) => s.selectedSeries);
   const favouriteMovieId = useWrappedStore((s) => s.favouriteMovieId);
   const favouriteTheatreMovieId = useWrappedStore((s) => s.favouriteTheatreMovieId);
   const favouriteOttMovieId = useWrappedStore((s) => s.favouriteOttMovieId);
@@ -88,6 +89,7 @@ export function WrappedReportPage() {
       movieStates,
       movieWatchCounts,
       movieWatchTypes,
+      selectedSeries,
       ticketPrice,
       movieMap: map,
       eligibleCatalogueCount:
@@ -106,6 +108,7 @@ export function WrappedReportPage() {
     movieStates,
     movieWatchCounts,
     movieWatchTypes,
+    selectedSeries,
     ticketPrice,
     movieSnapshots,
     stats?.totalMovies,
@@ -360,7 +363,17 @@ export function WrappedReportPage() {
                 </h2>
                 <p className="font-heading text-lg sm:text-2xl text-white/90">
                   Across <strong className="text-[#B6AEFF]">{report.ottUniqueMovies}</strong>{' '}
-                  {report.ottUniqueMovies === 1 ? 'movie' : 'distinct movies'} streamed at home.
+                  {report.ottUniqueMovies === 1 ? 'movie' : 'distinct movies'} streamed at home
+                  {report.seriesSeasonCount > 0 ? (
+                    <>
+                      {' '}
+                      + <strong className="text-[#D5F27E]">{report.seriesSeasonCount}</strong>{' '}
+                      series {report.seriesSeasonCount === 1 ? 'season' : 'seasons'} (
+                      {report.seriesEpisodeCount}{' '}
+                      {report.seriesEpisodeCount === 1 ? 'episode' : 'episodes'})
+                    </>
+                  ) : null}
+                  .
                 </p>
               </div>
             )}
@@ -449,7 +462,7 @@ export function WrappedReportPage() {
                   <Clock className="w-4 h-4" />
                   <span>06 • {currentSlide.title}</span>
                 </div>
-                {report.moviesWithKnownRuntime > 0 ? (
+                {report.moviesWithKnownRuntime > 0 || report.seriesRuntimeMinutes > 0 ? (
                   <>
                     <div
                       className="font-display text-[5.5rem] sm:text-[9rem] leading-none text-[#D5F27E]"
@@ -469,6 +482,15 @@ export function WrappedReportPage() {
                       Theatre +{' '}
                       <strong className="text-[#B6AEFF]">{report.ottKnownRuntimeHours}h</strong> OTT.
                     </p>
+                    {report.seriesEpisodeCount > 0 && (
+                      <p className="text-sm font-heading font-semibold text-[#D5F27E]/90 max-w-lg mx-auto">
+                        Includes {report.seriesCount} series • {report.seriesSeasonCount}{' '}
+                        {report.seriesSeasonCount === 1 ? 'season' : 'seasons'} •{' '}
+                        {report.seriesEpisodeCount}{' '}
+                        {report.seriesEpisodeCount === 1 ? 'episode' : 'episodes'} (
+                        {report.seriesRuntimeHours}h)
+                      </p>
+                    )}
                     {report.moviesWithoutKnownRuntime > 0 && (
                       <p className="text-xs text-white/60 max-w-md mx-auto">
                         Known runtime across {report.moviesWithKnownRuntime} of{' '}
@@ -922,6 +944,14 @@ export function WrappedReportPage() {
                     <p className="text-xs font-heading font-bold text-[#B6AEFF]">
                       {report.ottCount} OTT ({report.ottKnownRuntimeHours}h)
                     </p>
+                    {report.seriesEpisodeCount > 0 && (
+                      <p className="text-[11px] font-heading font-semibold text-[#D5F27E]">
+                        Includes series: {report.seriesEpisodeCount}{' '}
+                        {report.seriesEpisodeCount === 1 ? 'episode' : 'episodes'} (
+                        {report.seriesSeasonCount}{' '}
+                        {report.seriesSeasonCount === 1 ? 'season' : 'seasons'})
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -931,6 +961,12 @@ export function WrappedReportPage() {
                     <p className="font-display text-3xl text-[#D5F27E] leading-none mt-1">
                       {report.knownRuntimeHours}h ({report.knownRuntimeMinutes.toLocaleString()}m)
                     </p>
+                    {report.seriesEpisodeCount > 0 && (
+                      <p className="text-[11px] font-heading text-white/75 mt-1">
+                        Includes {report.seriesCount} series • {report.seriesEpisodeCount} eps (
+                        {report.seriesRuntimeHours}h)
+                      </p>
+                    )}
                   </div>
 
                   <div>

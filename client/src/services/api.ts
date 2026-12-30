@@ -3,6 +3,8 @@ import type {
   LanguageSummary,
   Movie,
   PaginatedMoviesResponse,
+  SeriesRecord,
+  SeriesSearchResult,
   SortOption,
 } from '../types/movie';
 import { readCachedCatalogue, writeCachedCatalogue } from '../utils/indexedDbCache';
@@ -98,4 +100,18 @@ export async function addMovieFromTmdb(tmdbId: number): Promise<Movie> {
   }
   const data = (await res.json()) as { movie: Movie };
   return data.movie;
+}
+
+export async function searchSeriesTmdb(
+  query: string
+): Promise<{ series: SeriesSearchResult[]; tmdbAvailable: boolean }> {
+  const sp = new URLSearchParams({ q: query });
+  return fetchJson<{ series: SeriesSearchResult[]; tmdbAvailable: boolean }>(
+    `/series/search-tmdb?${sp.toString()}`
+  );
+}
+
+export async function fetchSeriesTmdbDetails(tvId: number): Promise<SeriesRecord> {
+  const res = await fetchJson<{ series: SeriesRecord }>(`/series/tmdb/${tvId}`);
+  return res.series;
 }

@@ -49,6 +49,7 @@ export function ShareStudioPage() {
   const movieWatchCounts = useWrappedStore((s) => s.movieWatchCounts);
   const movieWatchTypes = useWrappedStore((s) => s.movieWatchTypes);
   const movieSnapshots = useWrappedStore((s) => s.movieSnapshots);
+  const selectedSeries = useWrappedStore((s) => s.selectedSeries);
   const favouriteMovieId = useWrappedStore((s) => s.favouriteMovieId);
   const favouriteTheatreMovieId = useWrappedStore((s) => s.favouriteTheatreMovieId);
   const favouriteOttMovieId = useWrappedStore((s) => s.favouriteOttMovieId);
@@ -91,6 +92,7 @@ export function ShareStudioPage() {
       movieStates,
       movieWatchCounts,
       movieWatchTypes,
+      selectedSeries,
       ticketPrice,
       movieMap: map,
       eligibleCatalogueCount:
@@ -109,6 +111,7 @@ export function ShareStudioPage() {
     movieStates,
     movieWatchCounts,
     movieWatchTypes,
+    selectedSeries,
     ticketPrice,
     movieSnapshots,
     stats?.totalMovies,

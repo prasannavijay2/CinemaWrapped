@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Search,
   SkipForward,
+  Tv,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import {
 import { getLanguageDisplay } from '../../utils/genres';
 import { MovieGridCard } from './MovieGridCard';
 import { MovieSearchModal } from './MovieSearchModal';
+import { SeriesSelectionPanel } from './SeriesSelectionPanel';
 
 const BATCH_SIZE = 12;
 
@@ -38,6 +40,7 @@ export function MovieSelectionPage() {
   const movieStates = useWrappedStore((s) => s.movieStates);
   const movieWatchCounts = useWrappedStore((s) => s.movieWatchCounts);
   const movieWatchTypes = useWrappedStore((s) => s.movieWatchTypes);
+  const selectedSeries = useWrappedStore((s) => s.selectedSeries) ?? {};
   const historyStack = useWrappedStore((s) => s.historyStack);
   const soundEnabled = useWrappedStore((s) => s.soundEnabled);
 
@@ -70,6 +73,7 @@ export function MovieSelectionPage() {
     sort: sortBy,
   });
 
+  const [activeTab, setActiveTab] = useState<'movies' | 'series'>('movies');
   const [searchOpen, setSearchOpen] = useState(false);
   const [showLanguageWrap, setShowLanguageWrap] = useState(false);
   const [milestoneToast, setMilestoneToast] = useState<AchievementTier | null>(null);
@@ -85,7 +89,23 @@ export function MovieSelectionPage() {
     return movies.slice(start, start + BATCH_SIZE);
   }, [movies, currentBatch]);
 
-  // Stats across unique watched movies, total Theatre visits & total OTT watches
+  // Stats across unique watched movies, total Theatre visits & total OTT watches (incl. completed series seasons)
+  const { seriesCount, seriesSeasonCount, seriesEpisodeCount } = useMemo(() => {
+    let sCount = 0;
+    let seasonsTotal = 0;
+    let episodesTotal = 0;
+    for (const entry of Object.values(selectedSeries)) {
+      if (!entry?.series || !Array.isArray(entry.completedSeasonNumbers)) continue;
+      const picked = new Set(entry.completedSeasonNumbers);
+      const matched = (entry.series.seasons ?? []).filter((s) => picked.has(s.seasonNumber));
+      if (matched.length === 0) continue;
+      sCount += 1;
+      seasonsTotal += matched.length;
+      episodesTotal += matched.reduce((acc, s) => acc + (s.episodeCount || 0), 0);
+    }
+    return { seriesCount: sCount, seriesSeasonCount: seasonsTotal, seriesEpisodeCount: episodesTotal };
+  }, [selectedSeries]);
+
   const { totalWatched, totalTheatreVisits, totalOttWatches } = useMemo(() => {
     let watched = 0;
     let theatreVisits = 0;
@@ -106,9 +126,9 @@ export function MovieSelectionPage() {
     return {
       totalWatched: watched,
       totalTheatreVisits: theatreVisits,
-      totalOttWatches: ottWatches,
+      totalOttWatches: ottWatches + seriesSeasonCount,
     };
-  }, [movieStates, movieWatchCounts, movieWatchTypes]);
+  }, [movieStates, movieWatchCounts, movieWatchTypes, seriesSeasonCount]);
 
   const langReviewedCount = useMemo(
     () => movies.filter((m) => movieStates[m.id] !== undefined).length,
@@ -234,15 +254,17 @@ export function MovieSelectionPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <h1 className="font-heading font-bold text-sm sm:text-lg whitespace-nowrap">
-                    {langMeta.englishName} Cinema
+                    {activeTab === 'series' ? 'Web Series' : `${langMeta.englishName} Cinema`}
                   </h1>
                   <span
                     className="px-2.5 py-0.5 rounded-full text-[10px] font-heading font-bold uppercase text-[#0A0A10] shrink-0 whitespace-nowrap shadow-sm"
-                    style={{ backgroundColor: langMeta.accentColor }}
+                    style={{ backgroundColor: activeTab === 'series' ? '#B9F36A' : langMeta.accentColor }}
                   >
-                    {totalWatched} Watched
+                    {activeTab === 'series'
+                      ? `${seriesSeasonCount} Season${seriesSeasonCount === 1 ? '' : 's'}`
+                      : `${totalWatched} Watched`}
                   </span>
-                  {totalWatched > 0 && (
+                  {(totalWatched > 0 || seriesSeasonCount > 0) && (
                     <span className="hidden md:inline-flex items-center gap-2 text-[11px] font-heading text-white/75">
                       <span className="text-[#F5C451]">🎟 {totalTheatreVisits} Theatre</span>
                       <span>•</span>
@@ -251,22 +273,25 @@ export function MovieSelectionPage() {
                   )}
                 </div>
                 <p className="text-[11px] sm:text-xs text-white/60">
-                  {langReviewedCount}/{movies.length} reviewed • {langWatchedCount} in{' '}
-                  {langMeta.englishName}
+                  {activeTab === 'series'
+                    ? `${seriesCount} series • ${seriesEpisodeCount} episodes selected`
+                    : `${langReviewedCount}/${movies.length} reviewed • ${langWatchedCount} in ${langMeta.englishName}`}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search or add movies"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full ios-glass-btn text-xs font-heading font-semibold cursor-pointer"
-              >
-                <Search className="w-3.5 h-3.5 text-[#B9F36A]" />
-                <span>Search</span>
-              </button>
+              {activeTab === 'movies' && (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="Search or add movies"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full ios-glass-btn text-xs font-heading font-semibold cursor-pointer"
+                >
+                  <Search className="w-3.5 h-3.5 text-[#B9F36A]" />
+                  <span>Search</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -284,64 +309,109 @@ export function MovieSelectionPage() {
             </div>
           </div>
 
-          {/* Language Pills + Default Tap Mode (Theatre vs OTT) + Sort */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              {activeLanguages.map((code, idx) => {
-                const info = getLanguageDisplay(code);
-                const active = idx === safeLangIndex;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => {
-                      setShowLanguageWrap(false);
-                      setCurrentLanguageIndex(idx);
-                    }}
-                    className={`px-3 py-1 rounded-full text-[11px] font-heading font-bold whitespace-nowrap transition-all cursor-pointer ${
-                      active
-                        ? 'text-[#0A0A10] shadow-sm'
-                        : 'bg-white/[0.08] border border-white/12 text-white/75 hover:bg-white/16'
-                    }`}
-                    style={{ backgroundColor: active ? info.accentColor : undefined }}
-                  >
-                    {info.englishName}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-2 ml-auto">
-              <label className="flex items-center gap-1 text-[11px] text-white/60 shrink-0">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  aria-label="Sort movies"
-                  className="bg-white/[0.08] backdrop-blur-md border border-white/15 rounded-full px-3 py-1 text-[11px] text-[#F8F7F4] outline-none cursor-pointer"
-                >
-                  <option value="popularity" className="bg-[#14141E]">Popular</option>
-                  <option value="release_date" className="bg-[#14141E]">Release Date</option>
-                  <option value="title" className="bg-[#14141E]">A–Z</option>
-                </select>
-              </label>
+          {/* Movies / Series Tab Switcher */}
+          <div className="flex items-center gap-2">
+            <div
+              role="tablist"
+              aria-label="Select Movies or Series"
+              className="inline-flex items-center rounded-full bg-white/[0.07] border border-white/15 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'movies'}
+                onClick={() => setActiveTab('movies')}
+                className={`px-4 py-1.5 rounded-full text-xs font-heading font-bold transition-all cursor-pointer ${
+                  activeTab === 'movies'
+                    ? 'bg-[#B9F36A] text-[#0A0A10] shadow-sm'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Movies{totalWatched > 0 ? ` (${totalWatched})` : ''}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'series'}
+                onClick={() => setActiveTab('series')}
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-heading font-bold transition-all cursor-pointer ${
+                  activeTab === 'series'
+                    ? 'bg-[#7C5CFF] text-white shadow-sm'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                <Tv className="w-3.5 h-3.5" />
+                <span>Series{seriesCount > 0 ? ` (${seriesCount})` : ''}</span>
+              </button>
             </div>
           </div>
 
-          {/* Animated Progress Bar */}
-          <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-            <motion.div
-              className="h-full rounded-full"
-              style={{ backgroundColor: langMeta.accentColor }}
-              initial={false}
-              animate={{ width: `${progressPct}%` }}
-              transition={{ duration: 0.35 }}
-            />
-          </div>
+          {activeTab === 'movies' && (
+            <>
+              {/* Language Pills + Default Tap Mode (Theatre vs OTT) + Sort */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {activeLanguages.map((code, idx) => {
+                    const info = getLanguageDisplay(code);
+                    const active = idx === safeLangIndex;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => {
+                          setShowLanguageWrap(false);
+                          setCurrentLanguageIndex(idx);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-heading font-bold whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? 'text-[#0A0A10] shadow-sm'
+                            : 'bg-white/[0.08] border border-white/12 text-white/75 hover:bg-white/16'
+                        }`}
+                        style={{ backgroundColor: active ? info.accentColor : undefined }}
+                      >
+                        {info.englishName}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 ml-auto">
+                  <label className="flex items-center gap-1 text-[11px] text-white/60 shrink-0">
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as SortOption)}
+                      aria-label="Sort movies"
+                      className="bg-white/[0.08] backdrop-blur-md border border-white/15 rounded-full px-3 py-1 text-[11px] text-[#F8F7F4] outline-none cursor-pointer"
+                    >
+                      <option value="popularity" className="bg-[#14141E]">Popular</option>
+                      <option value="release_date" className="bg-[#14141E]">Release Date</option>
+                      <option value="title" className="bg-[#14141E]">A–Z</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              {/* Animated Progress Bar */}
+              <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: langMeta.accentColor }}
+                  initial={false}
+                  animate={{ width: `${progressPct}%` }}
+                  transition={{ duration: 0.35 }}
+                />
+              </div>
+            </>
+          )}
         </div>
       </header>
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+        {activeTab === 'series' ? (
+          <SeriesSelectionPanel />
+        ) : (
+        <>
         {isLoading && (
           <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
@@ -486,10 +556,37 @@ export function MovieSelectionPage() {
             </div>
           </>
         )}
+        </>
+        )}
       </main>
 
       {/* Sticky One-Hand Bottom Navigation */}
-      {!isFinishedCurrentLang && (
+      {activeTab === 'series' ? (
+        <nav
+          aria-label="Series navigation"
+          className="fixed bottom-0 inset-x-0 z-30 ios-glass border-x-0 border-b-0 rounded-t-[28px] px-3 sm:px-6 py-3 pb-[calc(0.75rem+var(--safe-bottom))]"
+        >
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('movies')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full ios-glass-btn text-xs font-heading font-semibold cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Movies</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/favourites')}
+              className="px-5 py-3 rounded-full ios-glass-btn-accent font-heading font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>Continue to Favourites</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </nav>
+      ) : !isFinishedCurrentLang && (
         <nav
           aria-label="Batch navigation"
           className="fixed bottom-0 inset-x-0 z-30 ios-glass border-x-0 border-b-0 rounded-t-[28px] px-3 sm:px-6 py-3 pb-[calc(0.75rem+var(--safe-bottom))]"
