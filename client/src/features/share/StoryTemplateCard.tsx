@@ -886,9 +886,9 @@ export function StoryTemplateCard({
               </div>
 
               <div>
-                <p style={{ margin: '0 0 6px 0', fontSize: 23, lineHeight: 1.3, color: theme.muted, fontWeight: 600 }}>Movies &amp; Hours</p>
+                <p style={{ margin: '0 0 6px 0', fontSize: 23, lineHeight: 1.3, color: theme.muted, fontWeight: 600 }}>Total &amp; Hours</p>
                 <div style={{ fontSize: 50, fontWeight: 900, color: theme.accent, lineHeight: 1.12 }}>
-                  {report.totalWatched} ({report.knownRuntimeHours}h)
+                  {report.totalWatchSessions} ({report.knownRuntimeHours}h)
                 </div>
                 {report.seriesEpisodeCount > 0 && (
                   <p style={{ margin: '6px 0 0 0', fontSize: 21, lineHeight: 1.3, color: theme.accent, fontWeight: 700 }}>
